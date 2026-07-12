@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Kniffel — игровая карта</title>
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1c56a8">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kniffel">
+<style>
+  :root{
+    --blue:#1c56a8;
+    --blue-dark:#0e3a7a;
+    --blue-pale:#eaf1fb;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    font-family:'Segoe UI', Arial, sans-serif;
+    background:#f3f6fb;
+    color:var(--blue-dark);
+    padding:0 0 60px;
+  }
+  .topbar{
+    position:sticky;
+    top:0;
+    z-index:50;
+    background:#fff;
+    border-bottom:3px solid var(--blue);
+    padding:10px 12px;
+    box-shadow:0 2px 8px rgba(28,86,168,.12);
+  }
+  .title-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .title{
+    font-size:1.5em;
+    font-weight:900;
+    color:var(--blue);
+    line-height:1;
+  }
+  .dice{ font-size:1.3em; }
+  .toolbar{
+    display:flex;
+    gap:8px;
+    margin-top:8px;
+    flex-wrap:wrap;
+  }
+  button{
+    background:var(--blue);
+    color:#fff;
+    border:none;
+    padding:9px 14px;
+    border-radius:8px;
+    font-weight:700;
+    cursor:pointer;
+    font-size:.85em;
+    min-height:38px;
+  }
+  button.secondary{
+    background:#fff;
+    color:var(--blue);
+    border:2px solid var(--blue);
+  }
+  button:active{ opacity:.8; }
+  .nav-pills{
+    display:flex;
+    gap:6px;
+    margin-top:8px;
+    overflow-x:auto;
+    padding-bottom:4px;
+    -webkit-overflow-scrolling:touch;
+  }
+  .nav-pills a{
+    flex:0 0 auto;
+    background:var(--blue-pale);
+    color:var(--blue-dark);
+    border:1.5px solid var(--blue);
+    border-radius:20px;
+    padding:6px 14px;
+    font-size:.8em;
+    font-weight:700;
+    text-decoration:none;
+    white-space:nowrap;
+  }
+  .container{
+    max-width:1100px;
+    margin:0 auto;
+    padding:14px 10px;
+  }
+  .game-card{
+    background:#fff;
+    border:2.5px solid var(--blue);
+    border-radius:12px;
+    padding:12px 10px 18px;
+    margin-bottom:20px;
+    scroll-margin-top:150px;
+    box-shadow:0 4px 12px rgba(28,86,168,.1);
+  }
+  .game-title{
+    font-size:1.2em;
+    font-weight:900;
+    color:var(--blue);
+    margin:2px 4px 10px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .table-wrap{
+    border-radius:8px;
+  }
+  table{
+    border-collapse:collapse;
+    width:100%;
+    table-layout:fixed;
+  }
+  th, td{
+    border:1px solid var(--blue);
+    padding:3px 2px;
+    text-align:center;
+    font-size:.68em;
+    overflow-wrap:break-word;
+    word-break:break-word;
+  }
+  th{
+    background:var(--blue-pale);
+    color:var(--blue-dark);
+  }
+  td.label{
+    text-align:left;
+    background:var(--blue-pale);
+    font-weight:600;
+    width:26%;
+    line-height:1.15;
+  }
+  th.label-head{
+    text-align:left;
+    width:26%;
+    background:var(--blue-pale);
+  }
+  .rule-sub{
+    display:block;
+    font-weight:400;
+    font-size:.85em;
+    color:var(--blue);
+    opacity:.8;
+  }
+  .player-name{
+    width:100%;
+    min-width:0;
+    border:none;
+    background:transparent;
+    font-weight:800;
+    color:var(--blue-dark);
+    text-align:center;
+    font-size:.85em;
+    padding:4px 1px;
+    border-bottom:2px dashed var(--blue);
+  }
+  .player-name:focus{ outline:none; background:#fff; }
+  input.score{
+    width:100%;
+    min-width:0;
+    text-align:center;
+    border:1px solid #bcd2ee;
+    border-radius:4px;
+    padding:3px 1px;
+    font-size:.85em;
+    color:var(--blue-dark);
+  }
+  input.score:focus{ outline:2px solid var(--blue); }
+  input.chk{
+    width:16px;
+    height:16px;
+    cursor:pointer;
+  }
+  @media (max-width:480px){
+    th, td{ font-size:.6em; padding:2px 1px; }
+    td.label{ width:30%; }
+    .player-name{ font-size:.75em; }
+    .rule-sub{ font-size:.8em; }
+    .game-title{ font-size:1em; }
+    .title{ font-size:1.25em; }
+    .container{ padding:8px 4px; }
+    .game-card{ padding:8px 5px 12px; }
+    .summary-card{ padding:8px 5px 12px; }
+  }
+  .computed{
+    background:#dfeaf9;
+    font-weight:800;
+    color:var(--blue-dark);
+  }
+  .section-gap td{
+    border:none;
+    padding:4px 0;
+    background:#fff;
+    position:static;
+  }
+  .endsumme{
+    background:var(--blue);
+    color:#fff !important;
+    font-size:1.05em;
+    font-weight:900;
+  }
+  .arrow{ color:var(--blue); font-weight:900; }
+  .winner-banner{
+    margin-top:10px;
+    padding:8px 12px;
+    border-radius:8px;
+    background:var(--blue);
+    color:#fff;
+    font-weight:800;
+    font-size:.95em;
+    text-align:center;
+    display:none;
+  }
+  .winner-banner.show{ display:block; }
+
+  .summary-card{
+    background:#fff;
+    border:3px solid var(--blue-dark);
+    border-radius:12px;
+    padding:14px 10px 18px;
+    margin-bottom:30px;
+    scroll-margin-top:150px;
+    box-shadow:0 4px 14px rgba(28,86,168,.18);
+  }
+  .summary-title{
+    font-size:1.3em;
+    font-weight:900;
+    color:var(--blue-dark);
+    margin:2px 4px 12px;
+  }
+  .summary-card td.label{ background:#d7e6fb; }
+  .summary-card .champion{
+    text-align:center;
+    font-weight:900;
+    font-size:1.1em;
+    color:#fff;
+    background:var(--blue-dark);
+    padding:10px;
+    border-radius:8px;
+    margin-top:12px;
+  }
+  footer{
+    text-align:center;
+    margin-top:10px;
+    color:var(--blue);
+    font-size:.75em;
+    opacity:.75;
+    padding:0 14px;
+  }
+  .top-link{
+    position:fixed;
+    right:14px;
+    bottom:14px;
+    background:var(--blue);
+    color:#fff;
+    border-radius:50%;
+    width:44px;
+    height:44px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-decoration:none;
+    font-weight:900;
+    box-shadow:0 3px 10px rgba(0,0,0,.25);
+    z-index:60;
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="title-row">
+    <div class="title">Kniffel<sup style="font-size:.4em;">®</sup></div>
+    <div class="dice">🎲🎲🎲🎲🎲</div>
+  </div>
+  <div class="toolbar">
+    <button onclick="addPlayer()">+ Игрок</button>
+    <button class="secondary" onclick="removePlayer()">– Игрок</button>
+    <button class="secondary" onclick="resetAll()">Сбросить всё</button>
+  </div>
+  <div class="nav-pills" id="navPills"></div>
+</div>
+
+<div class="container" id="container"></div>
+
+<a href="#top-anchor" class="top-link">↑</a>
+<div id="top-anchor"></div>
+
+<footer>Kniffel® — торговая марка Schmidt Spiele GmbH. Эта страница — неофициальный инструмент для подсчёта очков.</footer>
+
+<script>
+/* ---------- Конфигурация строк ---------- */
+const upperRows = [
+  {key:'ones',   label:'Единицы',  rule:'сумма всех 1',  type:'number'},
+  {key:'twos',   label:'Двойки',   rule:'сумма всех 2',  type:'number'},
+  {key:'threes', label:'Тройки',   rule:'сумма всех 3',  type:'number'},
+  {key:'fours',  label:'Четвёрки', rule:'сумма всех 4',  type:'number'},
+  {key:'fives',  label:'Пятёрки',  rule:'сумма всех 5',  type:'number'},
+  {key:'sixes',  label:'Шестёрки', rule:'сумма всех 6',  type:'number'},
+];
+
+const lowerRows = [
+  {key:'threeKind', label:'Три одинаковых', rule:'сумма всех костей', type:'number'},
+  {key:'fourKind',  label:'Каре',           rule:'сумма всех костей', type:'number'},
+  {key:'fullHouse', label:'Фулл-хаус',      rule:'25 очков',   type:'checkbox', value:25},
+  {key:'smallStr',  label:'Малый стрит',    rule:'30 очков',   type:'checkbox', value:30},
+  {key:'bigStr',    label:'Большой стрит',  rule:'40 очков',   type:'checkbox', value:40},
+  {key:'kniffel',   label:'Книффель',       rule:'50 очков',   type:'checkbox', value:50},
+  {key:'chance',    label:'Шанс',           rule:'сумма всех костей', type:'number'},
+];
+
+const GAME_COUNT = 6;
+let players = ['Игрок 1', 'Игрок 2'];
+// gamesData[gameIndex][playerIndex][key] = value
+let gamesData = [];
+
+function initGamesData(){
+  for(let g=0; g<GAME_COUNT; g++){
+    if(!gamesData[g]) gamesData[g] = {};
+    players.forEach((p,pi)=>{
+      if(!gamesData[g][pi]) gamesData[g][pi] = {};
+    });
+  }
+}
+initGamesData();
+
+function addPlayer(){
+  if(players.length >= 6){ alert('Максимум 6 игроков.'); return; }
+  players.push('Игрок ' + (players.length+1));
+  render();
+}
+function removePlayer(){
+  if(players.length <= 1) return;
+  players.pop();
+  render();
+}
+function resetAll(){
+  if(!confirm('Точно сбросить все данные по всем 6 играм?')) return;
+  gamesData = [];
+  initGamesData();
+  render();
+}
+
+function calcUpperSum(g, pi){
+  let sum = 0;
+  upperRows.forEach(r=> sum += Number(gamesData[g][pi][r.key] || 0));
+  return sum;
+}
+function calcBonus(g, pi){ return calcUpperSum(g, pi) >= 63 ? 35 : 0; }
+function calcUpperTotal(g, pi){ return calcUpperSum(g, pi) + calcBonus(g, pi); }
+function calcLowerSum(g, pi){
+  let sum = 0;
+  lowerRows.forEach(r=>{
+    if(r.type === 'checkbox') sum += gamesData[g][pi][r.key] ? r.value : 0;
+    else sum += Number(gamesData[g][pi][r.key] || 0);
+  });
+  return sum;
+}
+function calcEndsumme(g, pi){ return calcUpperTotal(g, pi) + calcLowerSum(g, pi); }
+
+function updateVal(g, pi, key, val, isCheckbox){
+  gamesData[g][pi][key] = isCheckbox ? val : (val === '' ? '' : Number(val));
+  refreshComputed(g);
+  refreshSummary();
+}
+
+function refreshComputed(g){
+  players.forEach((p,pi)=>{
+    const el = id => document.getElementById(id + '_' + g + '_' + pi);
+    if(el('upperSum')) el('upperSum').textContent = calcUpperSum(g, pi);
+    if(el('bonus')) el('bonus').textContent = calcBonus(g, pi) ? '+35' : '0';
+    if(el('upperTotal')) el('upperTotal').textContent = calcUpperTotal(g, pi);
+    if(el('lowerSum')) el('lowerSum').textContent = calcLowerSum(g, pi);
+    if(el('upperTotal2')) el('upperTotal2').textContent = calcUpperTotal(g, pi);
+    if(el('endsumme')) el('endsumme').textContent = calcEndsumme(g, pi);
+  });
+  updateWinnerBanner(g);
+}
+
+function updateWinnerBanner(g){
+  const banner = document.getElementById('winnerBanner_' + g);
+  if(!banner) return;
+  if(players.length < 2){ banner.classList.remove('show'); return; }
+  let best = -1, bestScore = -Infinity, tie=false;
+  players.forEach((p,pi)=>{
+    const s = calcEndsumme(g, pi);
+    if(s > bestScore){ bestScore = s; best = pi; tie=false; }
+    else if(s === bestScore){ tie = true; }
+  });
+  if(bestScore <= 0){ banner.classList.remove('show'); return; }
+  banner.classList.add('show');
+  banner.textContent = tie
+    ? '🤝 Ничья при ' + bestScore + ' очках!'
+    : '🏆 ' + (players[best] || ('Игрок ' + (best+1))) + ' лидирует с ' + bestScore + ' очками!';
+}
+
+function buildRow(row, g){
+  let cells = `<td class="label">${row.label}<span class="rule-sub">${row.rule}</span></td>`;
+  players.forEach((p,pi)=>{
+    const val = gamesData[g][pi][row.key];
+    if(row.type === 'checkbox'){
+      const checked = val ? 'checked' : '';
+      cells += `<td><input type="checkbox" class="chk" ${checked}
+        onchange="updateVal(${g}, ${pi}, '${row.key}', this.checked, true)"></td>`;
+    } else {
+      cells += `<td><input type="number" class="score" min="0" inputmode="numeric"
+        value="${val === undefined || val === '' ? '' : val}"
+        oninput="updateVal(${g}, ${pi}, '${row.key}', this.value, false)"></td>`;
+    }
+  });
+  return '<tr>' + cells + '</tr>';
+}
+
+function buildGameCard(g){
+  const headCells = `<th class="label-head">Категория</th>` +
+    players.map((p,pi)=>`<th><input class="player-name" value="${p}"
+      onchange="renamePlayer(${pi}, this.value)"></th>`).join('');
+
+  let body = '';
+  upperRows.forEach(r=> body += buildRow(r, g));
+
+  body += `<tr><td class="label"><b>Сумма</b></td>` +
+    players.map((p,pi)=>`<td class="computed" id="upperSum_${g}_${pi}">0</td>`).join('') + `</tr>`;
+
+  body += `<tr><td class="label">Бонус при 63+<span class="rule-sub">+35 очков</span></td>` +
+    players.map((p,pi)=>`<td class="computed" id="bonus_${g}_${pi}">0</td>`).join('') + `</tr>`;
+
+  body += `<tr><td class="label"><b>Итог верхней части</b></td>` +
+    players.map((p,pi)=>`<td class="computed" id="upperTotal_${g}_${pi}">0</td>`).join('') + `</tr>`;
+
+  body += `<tr class="section-gap"><td colspan="${1+players.length}"></td></tr>`;
+
+  lowerRows.forEach(r=> body += buildRow(r, g));
+
+  body += `<tr><td class="label"><b>Итог нижней части</b></td>` +
+    players.map((p,pi)=>`<td class="computed" id="lowerSum_${g}_${pi}">0</td>`).join('') + `</tr>`;
+
+  body += `<tr><td class="label"><b>Итог верхней части</b></td>` +
+    players.map((p,pi)=>`<td class="computed" id="upperTotal2_${g}_${pi}">0</td>`).join('') + `</tr>`;
+
+  body += `<tr><td class="label"><b>Итоговая сумма</b></td>` +
+    players.map((p,pi)=>`<td class="computed endsumme" id="endsumme_${g}_${pi}">0</td>`).join('') + `</tr>`;
+
+  return `
+  <div class="game-card" id="game-${g}">
+    <div class="game-title">🎲 Игра ${g+1}</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>${headCells}</tr></thead>
+        <tbody>${body}</tbody>
+      </table>
+    </div>
+    <div class="winner-banner" id="winnerBanner_${g}"></div>
+  </div>`;
+}
+
+function buildSummaryCard(){
+  let head = `<th class="label-head">Игрок</th>`;
+  for(let g=0; g<GAME_COUNT; g++) head += `<th>Игра ${g+1}</th>`;
+  head += `<th>Итого</th>`;
+
+  let body = '';
+  players.forEach((p,pi)=>{
+    let total = 0;
+    let row = `<td class="label"><b>${p}</b></td>`;
+    for(let g=0; g<GAME_COUNT; g++){
+      const s = calcEndsumme(g, pi);
+      total += s;
+      row += `<td class="computed" id="sumGame_${g}_${pi}">${s}</td>`;
+    }
+    row += `<td class="computed endsumme" id="grandTotal_${pi}">${total}</td>`;
+    body += '<tr>' + row + '</tr>';
+  });
+
+  let champLine = '';
+  if(players.length >= 2){
+    let best=-1, bestScore=-Infinity, tie=false;
+    players.forEach((p,pi)=>{
+      let total=0;
+      for(let g=0; g<GAME_COUNT; g++) total += calcEndsumme(g, pi);
+      if(total>bestScore){ bestScore=total; best=pi; tie=false; }
+      else if(total===bestScore) tie=true;
+    });
+    if(bestScore>0){
+      champLine = `<div class="champion">${tie ? '🤝 Ничья при ' + bestScore + ' очках по итогам всех игр!' : '🏆 Победитель турнира: ' + players[best] + ' — ' + bestScore + ' очков!'}</div>`;
+    }
+  }
+
+  return `
+  <div class="summary-card" id="summary">
+    <div class="summary-title">📊 Общий итог по всем играм</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>${head}</tr></thead>
+        <tbody>${body}</tbody>
+      </table>
+    </div>
+    ${champLine}
+  </div>`;
+}
+
+function refreshSummary(){
+  const el = document.getElementById('summary');
+  if(!el) return;
+  players.forEach((p,pi)=>{
+    let total = 0;
+    for(let g=0; g<GAME_COUNT; g++){
+      const s = calcEndsumme(g, pi);
+      total += s;
+      const c = document.getElementById('sumGame_' + g + '_' + pi);
+      if(c) c.textContent = s;
+    }
+    const gt = document.getElementById('grandTotal_' + pi);
+    if(gt) gt.textContent = total;
+  });
+  const container = document.getElementById('summary');
+  const newHtml = buildSummaryCard();
+  const tmp = document.createElement('div');
+  tmp.innerHTML = newHtml;
+  const newChamp = tmp.querySelector('.champion');
+  const oldChamp = container.querySelector('.champion');
+  if(newChamp && oldChamp){ oldChamp.outerHTML = newChamp.outerHTML; }
+  else if(newChamp && !oldChamp){ container.insertAdjacentHTML('beforeend', newChamp.outerHTML); }
+  else if(!newChamp && oldChamp){ oldChamp.remove(); }
+}
+
+function renamePlayer(pi, name){
+  players[pi] = name || ('Игрок ' + (pi+1));
+  render();
+}
+
+function render(){
+  initGamesData();
+  const container = document.getElementById('container');
+  let html = '';
+  for(let g=0; g<GAME_COUNT; g++) html += buildGameCard(g);
+  html += buildSummaryCard();
+  container.innerHTML = html;
+
+  for(let g=0; g<GAME_COUNT; g++) refreshComputed(g);
+
+  const nav = document.getElementById('navPills');
+  let navHtml = '';
+  for(let g=0; g<GAME_COUNT; g++) navHtml += `<a href="#game-${g}">Игра ${g+1}</a>`;
+  navHtml += `<a href="#summary">📊 Итоги</a>`;
+  nav.innerHTML = navHtml;
+}
+
+render();
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
